@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+!watcher/.env.example
+*.log
+__pycache__/
+watcher/.env
+watcher/__pycache__/
+.DS_Store

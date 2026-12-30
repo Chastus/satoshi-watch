@@ -1,0 +1,164 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   1. Collection alertSubscriptions/{subId}:
+//      - ownerId: string (required, immutable, 1..128, == request.auth.uid)
+//      - label: string (required, 2..80)
+//      - channelType: string (required, enum: 'webhook' | 'telegram' | 'discord' | 'email')
+//      - endpoint: string (required, 3..300, validated per channelType)
+//      - tier: string (required, enum: 'free' | 'pro_request')
+//      - watchPatoshi: bool (required)
+//      - watchFalseAlarms: bool (required)
+//      - watchChange: bool (required; at least one watch* bool must be true)
+//      - active: bool (required)
+//      - createdAt: string (required, immutable, ISO-8601 UTC timestamp, 20..40)
+//      - updatedAt: string (required, ISO-8601 UTC timestamp, 20..40)
+//   2. Collection savedWatchItems/{itemId}:
+//      - ownerId: string (required, immutable, 1..128, == request.auth.uid)
+//      - height: int (required, immutable, 0..55000)
+//      - address: string (required, 0..64)
+//      - verdict: string (required, 1..48)
+//      - note: string (required, 0..240)
+//      - createdAt: string (required, immutable, ISO-8601 UTC timestamp, 20..40)
+//   3. Collection scanEvents/{eventId}:
+//      - Server-owned live Bitcoin tip scan telemetry (read & written exclusively via firebase-admin in server.js).
+//
+// Access Matrix:
+//   - alertSubscriptions/{subId}:
+//       get, list: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//       create: authenticated user setting ownerId == request.auth.uid + full schema validation
+//       update: owner only; ownerId and createdAt immutable; full schema validation
+//       delete: owner only
+//   - savedWatchItems/{itemId}:
+//       get, list: owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//       create: authenticated user setting ownerId == request.auth.uid + full schema validation
+//       update: owner only; ownerId, height, and createdAt immutable; full schema validation
+//       delete: owner only
+//   - scanEvents/{eventId}:
+//       get, list, create, update, delete: denied for clients (server-only via Admin SDK)
+//   - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 5
+        && email.size() <= 300
+        && email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$');
+    }
+
+    function isIsoTimestamp(ts) {
+      return ts is string
+        && ts.size() >= 20
+        && ts.size() <= 40
+        && ts.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$');
+    }
+
+    function isValidEndpointForChannel(channelType, endpoint) {
+      return (channelType == 'webhook' && endpoint.matches('^https://.+'))
+        || (channelType == 'discord' && endpoint.matches('^https://(discord|discordapp)[.]com/api/webhooks/.+'))
+        || (channelType == 'telegram' && endpoint.matches('^@[a-zA-Z0-9_]{5,32}$'))
+        || (channelType == 'email' && isValidEmail(endpoint));
+    }
+
+    function isValidAlertSubscription(data) {
+      return data.keys().hasAll([
+          'ownerId', 'label', 'channelType', 'endpoint', 'tier',
+          'watchPatoshi', 'watchFalseAlarms', 'watchChange', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'label', 'channelType', 'endpoint', 'tier',
+          'watchPatoshi', 'watchFalseAlarms', 'watchChange', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.label is string
+        && data.label.size() >= 2
+        && data.label.size() <= 80
+        && data.channelType is string
+        && data.channelType in ['webhook', 'telegram', 'discord', 'email']
+        && data.endpoint is string
+        && data.endpoint.size() >= 3
+        && data.endpoint.size() <= 300
+        && isValidEndpointForChannel(data.channelType, data.endpoint)
+        && data.tier is string
+        && data.tier in ['free', 'pro_request']
+        && data.watchPatoshi is bool
+        && data.watchFalseAlarms is bool
+        && data.watchChange is bool
+        && (data.watchPatoshi || data.watchFalseAlarms || data.watchChange)
+        && data.active is bool
+        && isIsoTimestamp(data.createdAt)
+        && isIsoTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedWatchItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'height', 'address', 'verdict', 'note', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'height', 'address', 'verdict', 'note', 'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.height is int
+        && data.height >= 0
+        && data.height <= 55000
+        && data.address is string
+        && data.address.size() <= 64
+        && data.verdict is string
+        && data.verdict.size() >= 1
+        && data.verdict.size() <= 48
+        && data.note is string
+        && data.note.size() <= 240
+        && isIsoTimestamp(data.createdAt);
+    }
+
+    match /alertSubscriptions/{subId} {
+      allow get, list: if isDocOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidAlertSubscription(request.resource.data);
+      allow update: if isDocOwner()
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidAlertSubscription(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /savedWatchItems/{itemId} {
+      allow get, list: if isDocOwner();
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidSavedWatchItem(request.resource.data);
+      allow update: if isDocOwner()
+        && areImmutableFieldsUnchanged(['ownerId', 'height', 'createdAt'])
+        && isValidSavedWatchItem(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /scanEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyBvP6eMt4gx_TCDEXo0NE9GxE2ctRwI5xE",
+  "appId": "1:586137827616:web:318e9ce13ae8c48f26ff45",
+  "authDomain": "dogwood-builder-c4flp.firebaseapp.com",
+  "messagingSenderId": "586137827616",
+  "projectId": "dogwood-builder-c4flp",
+  "projectNumber": "586137827616",
+  "storageBucket": "dogwood-builder-c4flp.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "satoshi-watch-db"
+}

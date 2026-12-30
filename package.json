@@ -1,0 +1,19 @@
+{
+  "name": "satoshi-watch",
+  "version": "1.0.0",
+  "description": "Live Satoshi Nakamoto on-chain false-alarm checker, 142-trap watchlist, and mempool alert service built on jconorgrogan/satoshi-bitcoin-ledger.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "check": "node --check server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.2.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

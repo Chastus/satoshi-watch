@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="10" fill="#121417"/>
+  <rect x="4" y="4" width="56" height="56" rx="7" fill="none" stroke="#c2590e" stroke-width="2.5"/>
+  <text x="32" y="41" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-weight="700" font-size="26" fill="#f6f4ef" letter-spacing="1">SW</text>
+</svg>

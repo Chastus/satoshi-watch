@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "AlertSubscription": {
+      "title": "Alert Subscription",
+      "description": "User-owned alert delivery endpoint for live Satoshi-era spend monitoring.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the subscription owner.",
+          "maxLength": 128
+        },
+        "label": {
+          "type": "string",
+          "description": "Friendly name for this alert destination.",
+          "maxLength": 80
+        },
+        "channelType": {
+          "type": "string",
+          "description": "Delivery channel: webhook, telegram, discord, or email.",
+          "pattern": "^(webhook|telegram|discord|email)$"
+        },
+        "endpoint": {
+          "type": "string",
+          "description": "Webhook URL, Telegram @handle, Discord webhook URL, or email address.",
+          "maxLength": 300
+        },
+        "tier": {
+          "type": "string",
+          "description": "Subscription tier: free or pro_request.",
+          "pattern": "^(free|pro_request)$"
+        },
+        "watchPatoshi": {
+          "type": "boolean",
+          "description": "Alert on 22,334 unspent Patoshi HIGH/MED blocks."
+        },
+        "watchFalseAlarms": {
+          "type": "boolean",
+          "description": "Alert on 142 unspent BenSig-only false-alarm traps."
+        },
+        "watchChange": {
+          "type": "boolean",
+          "description": "Alert on 2009 change outputs (73.99 BTC) and 2010 outputs."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether delivery is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO-8601 creation timestamp.",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO-8601 last update timestamp.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "channelType",
+        "endpoint",
+        "tier",
+        "watchPatoshi",
+        "watchFalseAlarms",
+        "watchChange",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedWatchItem": {
+      "title": "Saved Watch Item",
+      "description": "User-bookmarked Bitcoin block height or address from the forensic ledger.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the bookmark owner.",
+          "maxLength": 128
+        },
+        "height": {
+          "type": "integer",
+          "description": "Bitcoin block height between 0 and 55000."
+        },
+        "address": {
+          "type": "string",
+          "description": "Bitcoin address alias for the coinbase public key.",
+          "maxLength": 64
+        },
+        "verdict": {
+          "type": "string",
+          "description": "Forensic verdict code.",
+          "maxLength": 48
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional analyst note.",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO-8601 creation timestamp.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "height",
+        "address",
+        "verdict",
+        "note",
+        "createdAt"
+      ]
+    },
+    "ScanEvent": {
+      "title": "Live Chain Scan Event",
+      "description": "Server-recorded live Bitcoin block scan against the 22,500 watched outpoints.",
+      "type": "object",
+      "properties": {
+        "tipHeight": {
+          "type": "integer",
+          "description": "Latest Bitcoin mainnet block height scanned."
+        },
+        "tipHash": {
+          "type": "string",
+          "description": "Block hash of the scanned tip.",
+          "maxLength": 64
+        },
+        "txScanned": {
+          "type": "integer",
+          "description": "Number of transactions checked in the scanned block."
+        },
+        "matchesFound": {
+          "type": "integer",
+          "description": "Number of watched outpoints spent in this scan."
+        },
+        "status": {
+          "type": "string",
+          "description": "Summary status: clear or alert.",
+          "pattern": "^(clear|alert)$"
+        },
+        "scannedAt": {
+          "type": "string",
+          "description": "ISO-8601 UTC timestamp of scan.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "tipHeight",
+        "tipHash",
+        "txScanned",
+        "matchesFound",
+        "status",
+        "scannedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/alertSubscriptions/{subId}": {
+      "schema": "AlertSubscription",
+      "description": "Private user-owned alert endpoints and Pro webhook subscriptions."
+    },
+    "/savedWatchItems/{itemId}": {
+      "schema": "SavedWatchItem",
+      "description": "Private user-owned bookmarked blocks and forensic notes."
+    },
+    "/scanEvents/{eventId}": {
+      "schema": "ScanEvent",
+      "description": "Public read-only live Bitcoin tip scan telemetry written exclusively by the backend."
+    }
+  }
+}

@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Satoshi Watch — Live False-Alarm Checker &amp; Patoshi Mempool Monitor</title>
+  <meta name="description" content="Instantly check any early Bitcoin block (0–55,000), address, or transaction against Satoshi Nakamoto's Patoshi mining ledger and 142 BenSig false-alarm traps. Live on-chain UTXO verification and instant webhook alerts.">
+  <meta property="og:title" content="Satoshi Watch — Live False-Alarm Checker &amp; Patoshi Monitor">
+  <meta property="og:description" content="22,500 Satoshi-era UTXOs monitored live. Spot the next $24M Polymarket false alarm in 1 second.">
+  <meta property="og:url" content="https://satoshi-watch.cloud.run">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand-group">
+        <a href="/" class="brand-mark" aria-label="Satoshi Watch Home">
+          <span class="brand-emblem" aria-hidden="true">SW</span>
+          <span class="brand-name">Satoshi Watch</span>
+        </a>
+        <span class="brand-byline">Curated by <a href="https://x.com/whereisakyem" target="_blank" rel="noopener noreferrer">@whereisakyem</a></span>
+      </div>
+
+      <div class="masthead-actions">
+        <div class="live-strip" id="live-tip-strip" aria-live="polite">
+          <span class="status-indicator status-ok" aria-hidden="true"></span>
+          <span id="live-tip-text">22,500 UTXOs monitored</span>
+          <button type="button" class="text-btn" id="scan-tip-btn">Scan Live Tip</button>
+        </div>
+
+        <button type="button" class="btn btn-accent" id="open-pro-btn" command="show-modal" commandfor="pro-dialog">
+          Pro Alerts &amp; Sponsor
+        </button>
+
+        <div class="auth-slot" id="auth-slot">
+          <button type="button" class="btn btn-outline" id="signin-btn">Sign in with Google</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+    <!-- Hero & Core Forensic Lookup -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="kicker">FORENSIC EDITION · BLOCKS #0 TO #55,000 · DEC 2026 CENSUS</p>
+        <h1 id="hero-title">Did Satoshi just move—or is it another $24M false alarm?</h1>
+        <p class="lead">
+          Paste any early Bitcoin block height, address, or transaction ID for an instant mining-only forensic verdict. Built on Conor Grogan’s open-source Patoshi rebuild covering <strong>22,334 unspent Patoshi rewards</strong> and <strong>142 BenSig false-alarm traps</strong>.
+        </p>
+      </div>
+
+      <dl class="metric-ledger" aria-label="Key Satoshi ledger metrics">
+        <div class="metric-cell">
+          <dt>Unspent Patoshi</dt>
+          <dd class="mono">1,116,702.49 <span class="unit">BTC</span></dd>
+          <dd class="metric-sub" id="patoshi-usd-sub">22,334 rewards (+20,800 vs BenSig)</dd>
+        </div>
+        <div class="metric-cell">
+          <dt>False-Alarm Traps</dt>
+          <dd class="mono accent-crimson">142 <span class="unit">UTXOs</span></dd>
+          <dd class="metric-sub" id="traps-usd-sub">7,100 BTC on BenSig, excluded here</dd>
+        </div>
+        <div class="metric-cell">
+          <dt>Spring 2010 Tail</dt>
+          <dd class="mono">349 / 350 <span class="unit">Unspent</span></dd>
+          <dd class="metric-sub">Blocks #50,878–#54,316 (0.3% spent)</dd>
+        </div>
+        <div class="metric-cell">
+          <dt>2009 Change Held</dt>
+          <dd class="mono">73.99 <span class="unit">BTC</span></dd>
+          <dd class="metric-sub">S05 (18) · S06 (25) · S14 (30.99)</dd>
+        </div>
+      </dl>
+
+      <!-- Instant Checker Search Box -->
+      <div class="checker-bar">
+        <form id="inspect-form" class="search-form" role="search" aria-label="Inspect Bitcoin block, address, or transaction">
+          <label for="inspect-input" class="visually-hidden">Block height, Bitcoin address, or transaction ID</label>
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input
+            type="search"
+            id="inspect-input"
+            name="q"
+            placeholder="Enter block height (e.g. 30178, 9, 54316), Bitcoin address, or txid..."
+            autocomplete="off"
+            spellcheck="false"
+            value="30178"
+          >
+          <button type="submit" class="btn btn-primary" id="inspect-submit">Verify Block</button>
+        </form>
+
+        <div class="preset-row" aria-label="Notable forensic presets">
+          <span class="preset-label">Quick checks:</span>
+          <button type="button" class="preset-btn" data-query="30178" aria-current="true"><code>#30,178</code> Dec 5 False Alarm</button>
+          <button type="button" class="preset-btn" data-query="3654"><code>#3,654</code> May 2020 Scare</button>
+          <button type="button" class="preset-btn" data-query="9"><code>#9</code> Hal Finney</button>
+          <button type="button" class="preset-btn" data-query="14450"><code>#14,450</code> May 2010 Co-Spend</button>
+          <button type="button" class="preset-btn" data-query="54316"><code>#54,316</code> Final Patoshi</button>
+          <button type="button" class="preset-btn" data-query="48395"><code>#48,395</code> Unresolved 2011</button>
+        </div>
+      </div>
+
+      <!-- Forensic Verdict Panel -->
+      <article class="verdict-card" id="verdict-panel" aria-live="polite">
+        <div class="verdict-loading">Loading Block #30,178 forensic audit…</div>
+      </article>
+    </section>
+
+    <!-- Embedded Preview Auth Fallback Banner (hidden unless needed) -->
+    <div id="auth-fallback-banner" class="notice-banner" hidden>
+      <p id="auth-fallback-msg"></p>
+      <a id="auth-fallback-link" class="btn btn-outline" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In</a>
+    </div>
+
+    <!-- Main Tabbed Workspace -->
+    <section class="workspace" aria-label="Audit tables and alert management">
+      <div class="tabs-bar">
+        <div class="tablist" role="tablist" aria-label="Satoshi Watch sections" id="main-tablist">
+          <button type="button" role="tab" id="tab-traps" aria-selected="true" tabindex="0">
+            142 False-Alarm Traps
+          </button>
+          <button type="button" role="tab" id="tab-alerts" aria-selected="false" tabindex="-1">
+            Live Alerts &amp; Pro Webhooks
+          </button>
+          <button type="button" role="tab" id="tab-api" aria-selected="false" tabindex="-1">
+            API &amp; 24/7 Watcher
+          </button>
+          <button type="button" role="tab" id="tab-watchlist" aria-selected="false" tabindex="-1">
+            My Saved Watchlist <span class="tab-count mono" id="saved-count">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: 142 False-Alarm Traps -->
+      <div role="tabpanel" id="panel-traps" aria-labelledby="tab-traps" class="tab-panel">
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>The 142 Unspent BenSig False-Alarm Traps</h2>
+              <p class="muted">
+                Every unspent block still sitting on Ben Sigman’s legacy Patoshi list that fails mining-only forensics. If any of these 7,100 BTC move, legacy trackers may scream “Satoshi moved”—check here first.
+              </p>
+            </div>
+            <div class="panel-actions">
+              <a href="/api/watchlist.csv" class="btn btn-outline" download>Export CSV (142)</a>
+            </div>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="filter-group">
+              <label for="trap-rule-filter" class="filter-label">Exclusion Rule</label>
+              <select id="trap-rule-filter">
+                <option value="">All 142 Traps</option>
+                <option value="off_EN_track">Off extraNonce Track</option>
+                <option value="borderline">Borderline Only</option>
+                <option value="retired">Retired Lane</option>
+                <option value="mono_drop">Counter Reversal (mono_drop)</option>
+                <option value="outside_lanes">Outside Five Lanes</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="trap-lane-filter" class="filter-label">Lane</label>
+              <select id="trap-lane-filter">
+                <option value="">All Lanes</option>
+                <option value="S0">S0</option>
+                <option value="S2">S2</option>
+                <option value="S3">S3</option>
+                <option value="S4">S4</option>
+                <option value="S5">S5</option>
+              </select>
+            </div>
+            <div class="filter-group filter-check">
+              <input type="checkbox" id="trap-disputed-only">
+              <label for="trap-disputed-only">52 Disputed Only</label>
+            </div>
+            <div class="filter-group filter-search">
+              <label for="trap-search" class="visually-hidden">Filter traps by height or address</label>
+              <input type="search" id="trap-search" placeholder="Filter height or address...">
+            </div>
+          </div>
+
+          <div tabindex="0" role="region" aria-labelledby="traps-table-caption" class="table-wrapper">
+            <table class="data-table traps-table">
+              <caption id="traps-table-caption" class="visually-hidden">142 unspent BenSig-only blocks flagged as likely false alarms</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Block</th>
+                  <th scope="col">Mined (UTC)</th>
+                  <th scope="col">Lane</th>
+                  <th scope="col">extraNonce</th>
+                  <th scope="col">Why Excluded</th>
+                  <th scope="col">Address</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="traps-tbody">
+                <tr><td colspan="7" class="table-empty">Loading 142 false-alarm traps…</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pager-bar" id="traps-pager">
+            <button type="button" class="btn btn-outline btn-sm" id="traps-prev" disabled>Previous</button>
+            <span class="mono muted" id="traps-page-info">Page 1</span>
+            <button type="button" class="btn btn-outline btn-sm" id="traps-next">Next</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Live Alerts & Pro Webhooks -->
+      <div role="tabpanel" id="panel-alerts" aria-labelledby="tab-alerts" class="tab-panel" hidden="until-found">
+        <div class="panel-inner">
+          <div class="two-col">
+            <div class="col-primary">
+              <h2>Configure Real-Time Spend Alerts</h2>
+              <p class="muted">
+                Get notified the second any watched Satoshi-era UTXO hits the Bitcoin mempool or confirms in a block—pre-classified as <strong>Confirmed Patoshi</strong> vs. <strong>BenSig False Alarm</strong>.
+              </p>
+
+              <form id="alert-form" class="editorial-form" novalidate>
+                <div class="field">
+                  <label for="sub-label">Alert Name</label>
+                  <span id="sub-label-hint" class="hint">Example: Polymarket Desk Webhook or Main Telegram</span>
+                  <input
+                    type="text"
+                    id="sub-label"
+                    name="label"
+                    required
+                    minlength="2"
+                    maxlength="80"
+                    placeholder="My Trading Desk Alerts"
+                    aria-describedby="sub-label-hint"
+                    data-error="sub-label-error"
+                  >
+                  <div id="sub-label-error" class="error-msg">
+                    <span role="img" aria-label="Error">!</span> Enter an alert name between 2 and 80 characters.
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label for="sub-channel">Delivery Channel</label>
+                    <span id="sub-channel-hint" class="hint">Webhooks &amp; Discord support live test pings</span>
+                    <select id="sub-channel" name="channelType" aria-describedby="sub-channel-hint">
+                      <option value="webhook">HTTPS Webhook (JSON + HMAC)</option>
+                      <option value="discord">Discord Webhook URL</option>
+                      <option value="telegram">Telegram Handle (@username)</option>
+                      <option value="email">Email Address</option>
+                    </select>
+                  </div>
+
+                  <div class="field">
+                    <label for="sub-tier">Plan Tier</label>
+                    <span id="sub-tier-hint" class="hint">Pro unlocks sub-second mempool alerts ($29/mo)</span>
+                    <select id="sub-tier" name="tier" aria-describedby="sub-tier-hint">
+                      <option value="free">Free — Confirmed Block Alerts</option>
+                      <option value="pro_request">Pro ($29/mo) — Sub-Second Mempool + API</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="sub-endpoint" id="sub-endpoint-label">HTTPS Webhook URL</label>
+                  <span id="sub-endpoint-hint" class="hint">Must start with https:// (e.g. https://api.yourdomain.com/satoshi-hook)</span>
+                  <input
+                    type="url"
+                    id="sub-endpoint"
+                    name="endpoint"
+                    required
+                    maxlength="300"
+                    placeholder="https://hooks.example.com/satoshi-watch"
+                    aria-describedby="sub-endpoint-hint"
+                    data-error="sub-endpoint-error"
+                  >
+                  <div id="sub-endpoint-error" class="error-msg">
+                    <span role="img" aria-label="Error">!</span> Enter a valid destination matching the selected channel.
+                  </div>
+                </div>
+
+                <fieldset class="scope-fieldset">
+                  <legend>Watchlist Scopes (22,500 Total Outpoints)</legend>
+                  <label class="check-row">
+                    <input type="checkbox" id="scope-patoshi" checked>
+                    <span><strong>22,334 Unspent Patoshi Rewards</strong> (1,116,702.49 BTC · HIGH &amp; MED)</span>
+                  </label>
+                  <label class="check-row">
+                    <input type="checkbox" id="scope-traps" checked>
+                    <span><strong>142 BenSig False-Alarm Traps</strong> (7,100 BTC · Highest alert frequency)</span>
+                  </label>
+                  <label class="check-row">
+                    <input type="checkbox" id="scope-change" checked>
+                    <span><strong>2009 Change &amp; 2010 Outputs</strong> (73.99 BTC change + 100 BTC July 2010)</span>
+                  </label>
+                </fieldset>
+
+                <div class="form-footer">
+                  <button type="submit" class="btn btn-primary" id="sub-save-btn">Save Alert Subscription</button>
+                  <span class="muted small-note" id="sub-auth-hint">Sign in with Google on save to manage &amp; test your webhooks.</span>
+                </div>
+                <div class="form-status" id="alert-form-status" role="status" aria-live="polite"></div>
+              </form>
+            </div>
+
+            <div class="col-secondary">
+              <div class="sub-list-header">
+                <h3>Your Active Alert Endpoints</h3>
+                <span class="mono muted" id="my-subs-count">0 saved</span>
+              </div>
+              <div id="my-subscriptions-list" class="saved-list">
+                <p class="empty-state">Sign in with Google or create your first alert endpoint to view, test-ping, pause, or delete subscriptions here.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: API & 24/7 Self-Hosted Watcher -->
+      <div role="tabpanel" id="panel-api" aria-labelledby="tab-api" class="tab-panel" hidden="until-found">
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>Live Forensics API &amp; 24/7 Mempool Watcher</h2>
+              <p class="muted">
+                Query the live verdict engine programmatically or run the open-source Python mempool watcher against all 22,500 exact <code>txid:vout</code> outpoints in under 15 MB of RAM.
+              </p>
+            </div>
+            <button type="button" class="btn btn-accent" command="show-modal" commandfor="pro-dialog">Upgrade to Pro Feed</button>
+          </div>
+
+          <div class="api-grid">
+            <div class="api-block">
+              <h3>Public REST Endpoints</h3>
+              <dl class="endpoint-list">
+                <div>
+                  <dt><code>GET /api/inspect?q=30178</code></dt>
+                  <dd>Instant Patoshi vs. False-Alarm verdict, extraNonce neighbors, lane retirement status, permalink, and X share text for any block 0–55,000, address, or txid.</dd>
+                </div>
+                <div>
+                  <dt><code>GET /api/traps?rule=retired</code></dt>
+                  <dd>Filterable JSON feed of the 142 unspent BenSig-only false-alarm traps.</dd>
+                </div>
+                <div>
+                  <dt><code>GET /api/live-utxo/:txid/:vout</code></dt>
+                  <dd>Real-time mainnet UTXO spend status checked against the live Bitcoin chain.</dd>
+                </div>
+                <div>
+                  <dt><code>GET /api/watchlist.csv</code></dt>
+                  <dd>Downloadable CSV of all 142 false-alarm traps with neighbor counters.</dd>
+                </div>
+              </dl>
+
+              <div class="api-try">
+                <button type="button" class="btn btn-outline btn-sm" id="try-api-btn">Run Live Sample: GET /api/inspect?q=30178</button>
+                <pre class="code-box" id="api-sample-output"><code>Click "Run Live Sample" to inspect the JSON response.</code></pre>
+              </div>
+            </div>
+
+            <div class="api-block">
+              <h3>Pricing &amp; Monetization</h3>
+              <div class="tier-stack">
+                <div class="tier-row">
+                  <div>
+                    <strong>Public Web Checker &amp; CSV</strong>
+                    <p class="muted">Instant false-alarm lookup, 142-trap watchlist, downloadable X verdict cards, live UTXO verification.</p>
+                  </div>
+                  <span class="mono price-tag">$0</span>
+                </div>
+                <div class="tier-row tier-featured">
+                  <div>
+                    <strong>Pro Mempool Webhooks &amp; Telegram VIP</strong>
+                    <p class="muted">Sub-second unconfirmed mempool alerts across all 22,500 outpoints, signed JSON webhooks, priority API quota.</p>
+                  </div>
+                  <span class="mono price-tag">$29<small>/mo</small></span>
+                </div>
+                <div class="tier-row">
+                  <div>
+                    <strong>Header Sponsor / Trading Desk Feed</strong>
+                    <p class="muted">Dedicated feed + exclusive sponsor placement on Satoshi Watch during whale-move traffic spikes.</p>
+                  </div>
+                  <span class="mono price-tag">$199<small>/mo</small></span>
+                </div>
+              </div>
+
+              <h3 class="sub-heading">Self-Host the 24/7 Python Watcher</h3>
+              <pre class="code-box"><code>cd watcher
+pip install -r requirements.txt
+cp .env.example .env
+# Verify end-to-end alerting with simulated #30,178 &amp; #9 spends:
+python3 watcher.py --self-test
+# Start 24/7 live mempool + confirmed-block watcher (or pass --rpc-url):
+python3 watcher.py</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: My Saved Watchlist -->
+      <div role="tabpanel" id="panel-watchlist" aria-labelledby="tab-watchlist" class="tab-panel" hidden="until-found">
+        <div class="panel-inner">
+          <div class="panel-head">
+            <div>
+              <h2>My Saved Forensic Watchlist</h2>
+              <p class="muted">
+                Bookmark specific blocks or false-alarm traps from the inspector to track custom analyst notes across sessions.
+              </p>
+            </div>
+          </div>
+          <div id="saved-watchlist-container" class="saved-list">
+            <p class="empty-state">No blocks bookmarked yet. Inspect any block above and click “Save to Watchlist” to start your personal tracker.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 55,001-Block Mining Lanes Plot & Shutdown Timeline -->
+    <section class="lanes-section" aria-labelledby="lanes-title">
+      <div class="section-rule-head">
+        <div>
+          <h2 id="lanes-title">Interactive Patoshi Mining Lanes Map (Blocks #0–#55,000)</h2>
+          <p class="muted">Satoshi stepped down five nonce lanes between June 2009 and May 2010. Click any Patoshi point or false-alarm ring on the chart to inspect that exact block above.</p>
+        </div>
+        <div class="plot-legend" aria-label="Chart legend">
+          <span><i class="dot-patoshi"></i>22,368 Patoshi blocks</span>
+          <span><i class="dot-other"></i>Other early miners</span>
+          <span><i class="dot-alarm"></i>False alarms (#30,178 · #3,654)</span>
+        </div>
+      </div>
+
+      <div class="plot-frame">
+        <canvas id="lanes-canvas" aria-label="Interactive scatter plot of nonce byte 79 by block height showing Satoshi's five mining lanes and false alarms"></canvas>
+        <div class="plot-caption mono muted" id="plot-hover-status">Hover or click any Patoshi block on the chart to inspect it above.</div>
+      </div>
+
+      <div class="lanes-grid" id="lanes-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p>
+        <strong>Satoshi Watch</strong> by <a href="https://x.com/whereisakyem" target="_blank" rel="noopener noreferrer">@whereisakyem</a> ·
+        Forensic ledger data via <a href="https://github.com/jconorgrogan/satoshi-bitcoin-ledger" target="_blank" rel="noopener noreferrer">jconorgrogan/satoshi-bitcoin-ledger</a> (MIT License).
+      </p>
+      <p class="muted small-note">
+        For on-chain research and market verification only. Not financial advice. Mining patterns cannot establish legal ownership.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Native Modal Dialog for Pro Subscription, Sponsorship & Direct Multi-Chain Crypto Checkout -->
+  <dialog id="pro-dialog" closedby="any" aria-labelledby="pro-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <h1 id="pro-dialog-title">Pay Direct — Pro Alerts &amp; Sponsor</h1>
+        <form method="dialog">
+          <button type="submit" class="icon-close" aria-label="Close dialog">&times;</button>
+        </form>
+      </div>
+
+      <p class="muted small-note">
+        Instant global checkout in <strong>USDC, USDT, BTC, PYUSD, or RLUSD</strong> with zero middlemen. Pick your plan, coin, and network below, send payment, then confirm via <a href="https://x.com/whereisakyem" target="_blank" rel="noopener noreferrer">@whereisakyem</a> for instant activation.
+      </p>
+
+      <div class="plan-picker" role="group" aria-label="Select payment plan">
+        <button type="button" class="plan-pill" data-plan="pro" data-usd="29" aria-pressed="true" autofocus>
+          <strong>Pro Mempool Alerts</strong>
+          <span class="mono">$29 / mo <small id="plan-pro-btc"></small></span>
+        </button>
+        <button type="button" class="plan-pill" data-plan="sponsor" data-usd="199" aria-pressed="false">
+          <strong>Header Sponsor Slot</strong>
+          <span class="mono">$199 / mo <small id="plan-sponsor-btc"></small></span>
+        </button>
+        <button type="button" class="plan-pill" data-plan="tip" data-usd="0" aria-pressed="false">
+          <strong>Support / Tip</strong>
+          <span class="mono">Any Amount</span>
+        </button>
+      </div>
+
+      <div class="pay-rail-controls">
+        <div class="asset-pills" role="group" aria-label="Select cryptocurrency">
+          <button type="button" class="btn btn-sm btn-primary asset-pill" data-asset="USDC" aria-pressed="true">USDC</button>
+          <button type="button" class="btn btn-sm btn-outline asset-pill" data-asset="USDT" aria-pressed="false">USDT</button>
+          <button type="button" class="btn btn-sm btn-outline asset-pill" data-asset="BTC" aria-pressed="false">BTC</button>
+          <button type="button" class="btn btn-sm btn-outline asset-pill" data-asset="PYUSD" aria-pressed="false">PYUSD</button>
+          <button type="button" class="btn btn-sm btn-outline asset-pill" data-asset="RLUSD" aria-pressed="false">RLUSD</button>
+        </div>
+
+        <div class="network-select-wrap">
+          <label for="pay-network-select" class="small-note muted">Network:</label>
+          <select id="pay-network-select" aria-label="Select blockchain network"></select>
+        </div>
+      </div>
+
+      <div class="btc-checkout-card">
+        <div class="btc-qr-col">
+          <img id="pay-qr-img" src="/qr-evm.svg" alt="Payment wallet QR code" width="146" height="146">
+          <span class="small-note muted mono" id="pay-network-badge">USDC · Base</span>
+        </div>
+
+        <div class="btc-info-col">
+          <div class="btc-amount-line">
+            <small class="muted">Amount due:</small>
+            <strong class="mono" id="pay-selected-amount">$29 USDC</strong>
+          </div>
+
+          <div class="btc-addr-box">
+            <small class="muted" style="display:block;font-size:0.72rem;margin-bottom:0.2rem">Deposit Address</small>
+            <code id="pay-active-addr" class="outpoint-code">0x81358157C731842d6d022660B3D46c89570F0636</code>
+          </div>
+
+          <div class="memo-box" id="pay-memo-box" hidden>
+            <div class="memo-row">
+              <div>
+                <small class="accent-crimson" id="pay-memo-label" style="display:block;font-weight:600;font-size:0.74rem">REQUIRED MEMO / TAG</small>
+                <code id="pay-memo-value" class="mono"></code>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="copy-memo-btn">Copy Tag</button>
+            </div>
+          </div>
+
+          <div class="btc-btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="copy-pay-addr-btn">Copy Address</button>
+            <a id="open-btc-wallet-link" href="bitcoin:bc1qt9qqkk2dx96ap9edlcsl5w5m2z0zrxdp77ju3z" class="btn btn-outline btn-sm" hidden>Open in BTC Wallet</a>
+          </div>
+          <p class="small-note muted" id="pay-warning-text">Only send USDC on the Base blockchain to this address.</p>
+        </div>
+      </div>
+
+      <form id="verify-payment-form" class="verify-tx-box">
+        <label for="payment-txid-input" class="small-note" id="verify-tx-label"><strong>Already paid?</strong> Paste your transaction hash to attach to your DM (BTC txids verify live on-chain):</label>
+        <div class="verify-tx-row">
+          <input type="text" id="payment-txid-input" placeholder="Paste tx hash / txid..." autocomplete="off" spellcheck="false">
+          <button type="submit" class="btn btn-outline btn-sm" id="verify-tx-btn">Verify / Attach</button>
+        </div>
+        <div id="verify-tx-result" class="small-note" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="dialog-foot">
+        <a id="confirm-dm-link" href="https://x.com/messages/compose?text=Hey%20@whereisakyem%20%E2%80%94%20I%20just%20paid%20for%20Satoshi%20Watch%20Pro." target="_blank" rel="noopener noreferrer" class="btn btn-accent btn-sm">
+          Confirm Activation via X DM @whereisakyem
+        </a>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-outline btn-sm">Close</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
